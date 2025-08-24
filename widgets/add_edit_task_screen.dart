@@ -16,6 +16,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _descriptionController;
   DateTime? _selectedDate; // Now nullable
+  TimeOfDay? _selectedTime;
   bool _isLoading = false;
 
   // NEW: Recurrence state variables
@@ -33,6 +34,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       text: widget.task?.description ?? '',
     );
     _selectedDate = widget.task?.dueDate;
+    _selectedTime = widget.task?.notificationTime;
 
     // NEW: Initialize recurrence fields if editing an existing task
     if (widget.task != null) {
@@ -131,6 +133,25 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                   subtitle: Text(_formatDate(_selectedDate)),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: _selectDate,
+                ),
+              ),
+              const SizedBox(height: 8),
+              // Date helper text
+              Text(
+                "Select time",
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 16),
+
+              // Time selection
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.timeline),
+                  title: const Text('Notification Time'),
+                  subtitle: Text(_formatTime(_selectedTime)),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: _selectTime,
                 ),
               ),
               const SizedBox(height: 8),
@@ -449,43 +470,40 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       },
     );
 
-    // If a date was picked, now show the time picker
-    if (pickedDate != null) {
-      final TimeOfDay? pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(_selectedDate ?? DateTime.now()),
-        helpText: 'Select due time',
-        builder: (context, child) {
-          return Theme(
-            data: Theme.of(context).copyWith(
-              colorScheme: Theme.of(
-                context,
-              ).colorScheme.copyWith(primary: Colors.blue),
-            ),
-            child: child!,
-          );
-        },
-      );
+    // or set to midnight if there was no previous date.
+    setState(() {
+      _selectedDate = pickedDate;
+    });
+  }
 
-      // If a time was also picked, combine the date and time
-      if (pickedTime != null) {
-        setState(() {
-          _selectedDate = DateTime(
-            pickedDate.year,
-            pickedDate.month,
-            pickedDate.day,
-            pickedTime.hour,
-            pickedTime.minute,
-          );
-        });
-      } else {
-        // If only a date was picked, keep the date and the old time
-        // or set to midnight if there was no previous date.
-        setState(() {
-          _selectedDate = pickedDate;
-        });
-      }
-    }
+  /// Handles the date picker logic for the normal due date.
+  Future<void> _selectTime() async {
+    // First, show the date picker
+
+    // If a date was picked, now show the time picker
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(DateTime.now()),
+      helpText: 'Select notification time',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(
+              context,
+            ).colorScheme.copyWith(primary: Colors.blue),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    // If a time was also picked, combine the date and time
+    setState(() {
+      _selectedTime = TimeOfDay(
+        hour: pickedTime!.hour,
+        minute: pickedTime.minute,
+      );
+    });
   }
 
   /// NEW: Handles the date picker logic for the recurrence ends date.
@@ -540,6 +558,14 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       return 'Tomorrow (${DateFormat('d/M/yyyy').format(date)})';
     } else {
       return DateFormat('d/M/yyyy').format(date);
+    }
+  }
+
+  String _formatTime(TimeOfDay? time) {
+    if (time == null) {
+      return 'No time selected';
+    } else {
+      return "${time.hour}:${time.minute}";
     }
   }
 

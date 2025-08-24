@@ -1,5 +1,7 @@
 // lib/models/task.dart
 
+import 'package:flutter/material.dart';
+
 enum TaskStatus { pending, completed }
 
 // Enum for recurrence tasks
@@ -10,6 +12,7 @@ class Task {
   final String description;
   TaskStatus status;
   DateTime? dueDate;
+  TimeOfDay? notificationTime;
   DateTime? completionDate;
   final DateTime createdAt;
 
@@ -24,6 +27,7 @@ class Task {
     required this.description,
     this.status = TaskStatus.pending,
     this.dueDate,
+    this.notificationTime,
     this.completionDate,
     DateTime? createdAt,
 
@@ -44,6 +48,15 @@ class Task {
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
     return due.isBefore(today);
+  }
+
+  bool get isDueTodayAndNotificationTimePassed {
+    if (dueDate == null || notificationTime == null) return false;
+    final now = TimeOfDay.now();
+    return isDueToday &&
+        (now.hour > notificationTime!.hour ||
+            (now.hour == notificationTime!.hour &&
+                now.minute >= notificationTime!.minute));
   }
 
   // Check if task is due today
@@ -82,6 +95,7 @@ class Task {
     String? description,
     TaskStatus? status,
     DateTime? dueDate,
+    TimeOfDay? notificationTime,
     DateTime? completionDate,
     DateTime? createdAt,
 
@@ -95,6 +109,7 @@ class Task {
       description: description ?? this.description,
       status: status ?? this.status,
       dueDate: dueDate ?? this.dueDate,
+      notificationTime: notificationTime ?? this.notificationTime,
       completionDate: completionDate ?? this.completionDate,
       createdAt: createdAt ?? this.createdAt,
 
@@ -112,6 +127,8 @@ class Task {
       'description': description,
       'status': status.index,
       'dueDate': dueDate?.millisecondsSinceEpoch,
+      'notificationHour': notificationTime?.hour,
+      'notificationMinute': notificationTime?.minute,
       'completionDate': completionDate?.millisecondsSinceEpoch,
       'createdAt': createdAt.millisecondsSinceEpoch,
 
@@ -124,6 +141,12 @@ class Task {
 
   // Create Task from Map (for database loading later)
   factory Task.fromMap(Map<String, dynamic> map) {
+    final int? hour = map['notificationHour'] as int?;
+    final int? minute = map['notificationMinute'] as int?;
+    final TimeOfDay? notificationTime = (hour != null && minute != null)
+        ? TimeOfDay(hour: hour, minute: minute)
+        : null;
+
     return Task(
       // Make sure all required fields have a fallback
       id:
@@ -139,6 +162,7 @@ class Task {
       dueDate: map['dueDate'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['dueDate'])
           : null,
+      notificationTime: notificationTime,
       completionDate: map['completionDate'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['completionDate'])
           : null,
@@ -157,7 +181,7 @@ class Task {
 
   @override
   String toString() {
-    return 'Task{id: $id, description: $description, status: $status, dueDate: $dueDate}';
+    return 'Task{id: $id, description: $description, status: $status, dueDate: $dueDate, notificationTime: $notificationTime}';
   }
 
   @override

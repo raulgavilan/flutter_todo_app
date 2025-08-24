@@ -24,6 +24,10 @@ class DatabaseHelper {
   static const String columnDescription = 'description';
   static const String columnStatus = 'status';
   static const String columnDueDate = 'dueDate';
+
+  static const String columnNotificationHour = 'notificationHour';
+  static const String columnNotificationMinute = 'notificationMinute';
+
   static const String columnCompletionDate = 'completionDate';
   static const String columnCreatedAt = 'createdAt';
   // NEW: Recurrence Columns (already defined in task.dart, but good to list here for clarity)
@@ -63,6 +67,8 @@ class DatabaseHelper {
         $columnDescription TEXT NOT NULL,
         $columnStatus INTEGER NOT NULL,
         $columnDueDate INTEGER NULL,
+        $columnNotificationHour INTEGER NULL,
+        $columnNotificationMinute INTEGAR NULL,
         $columnCompletionDate INTEGER,
         $columnCreatedAt INTEGER NOT NULL,
         $columnRecurrenceType INTEGER NOT NULL DEFAULT 0,
@@ -85,7 +91,23 @@ class DatabaseHelper {
 
   /// Handles database migrations when the database version changes.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 3) {
+    if (oldVersion < 4) {
+      try {
+        await db.execute(
+          "ALTER TABLE $_tableName ADD COLUMN $columnNotificationHour INTEGER NULL",
+        );
+      } catch (e) {
+        print("Column $columnNotificationHour already exist or $e");
+      }
+
+      try {
+        await db.execute(
+          "ALTER TABLE $_tableName ADD COLUMN $columnNotificationMinute INTEGER NULL",
+        );
+      } catch (e) {
+        print("Column $columnNotificationMinute already exist or $e");
+      }
+
       // Migrate from version 1 to 2: Add recurrence columns if not present
       /*       try {
         await db.execute(
@@ -114,6 +136,7 @@ class DatabaseHelper {
       } */
 
       // NEW: Create the comments table if upgrading from a version before 2
+      /*
       await db.execute('''
         CREATE TABLE $_commentsTableName (
           $columnCommentId TEXT PRIMARY KEY,
@@ -123,7 +146,7 @@ class DatabaseHelper {
           FOREIGN KEY ($columnCommentTaskId) REFERENCES $_tableName($columnId) ON DELETE CASCADE
         )
       ''');
-      print('Created $_commentsTableName table during upgrade to version 3');
+      print('Created $_commentsTableName table during upgrade to version 3');*/
     }
     print('Database upgraded from version $oldVersion to $newVersion');
   }
