@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import 'package:intl/intl.dart'; // Add for date formatting
+import '../services/notification_service.dart';
+
+// Create a global instance of the notification service
+final NotificationService notificationService = NotificationService();
 
 class AddEditTaskScreen extends StatefulWidget {
   final Task? task; // Null for adding, not null for editing
@@ -612,10 +616,11 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
 
   /// Saves the task (either new or updated) and calls the `onSave` callback.
   void _saveTask() async {
+    print('_saveTask 1......');
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
+    print('_saveTask 2......');
     // NEW: Validation for weekly recurrence
     if (_selectedRecurrenceType == RecurrenceType.weekly &&
         _selectedWeekdays.isEmpty) {
@@ -629,19 +634,20 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       );
       return;
     }
-
+    print('_saveTask 3......');
     setState(() {
       _isLoading = true;
     });
 
     await Future.delayed(const Duration(milliseconds: 500));
-
+    print('_saveTask 4......');
     Task taskToSave;
     if (widget.task == null) {
       taskToSave = Task(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         description: _descriptionController.text.trim(),
         dueDate: _selectedDate,
+        notificationTime: _selectedTime,
         // NEW: Assign recurrence fields
         recurrenceType: _selectedRecurrenceType,
         recurrenceValue: _recurrenceValue,
@@ -651,11 +657,26 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       taskToSave = widget.task!.copyWith(
         description: _descriptionController.text.trim(),
         dueDate: _selectedDate,
+        notificationTime: _selectedTime,
         // NEW: Assign recurrence fields
         recurrenceType: _selectedRecurrenceType,
         recurrenceValue: _recurrenceValue,
         recurrenceEndsDate: _recurrenceEndsDate,
       );
+    }
+    print('_saveTask 5......');
+    // Call the notification service to schedule the notification
+    if (taskToSave.dueDate != null && taskToSave.notificationTime != null) {
+      print('scheduleNotification......');
+      await notificationService.scheduleNotification(taskToSave);
+      // await notificationService.scheduleReminder(
+      //   id: 1,
+      //   title: 'Scheduled Notification',
+      //   body: 'Body of Scheduled Notification',
+      // );
+    } else {
+      print('cancelNotification......');
+      await notificationService.cancelNotification(taskToSave.id);
     }
 
     widget.onSave(taskToSave);

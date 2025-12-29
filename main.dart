@@ -1,11 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:timezone/data/latest.dart' as tz;
+import 'package:timezone/timezone.dart';
 import 'models/task.dart';
 import 'services/database_helper.dart';
 import 'widgets/add_edit_task_screen.dart';
 import 'package:intl/intl.dart';
+import 'services/notification_service.dart';
 import 'widgets/task_chat_view.dart'; // NEW: Import TaskChatView
 
-void main() {
+// Create a global instance of the notification service
+final NotificationService notificationService = NotificationService();
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  tz.initializeTimeZones(); // Call this to initialize timezone data
+  setLocalLocation(getLocation('America/Argentina/Buenos_Aires'));
+  await notificationService.initializeNotifications();
+
   runApp(const TodoApp());
 }
 
@@ -269,6 +280,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
 
     try {
       for (final task in tasksToDelete) {
+        await notificationService.cancelNotification(task.id);
         await DatabaseHelper.instance.deleteTask(task.id);
       }
       if (mounted) {
@@ -374,13 +386,35 @@ class _TodoListScreenState extends State<TodoListScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _buildBody(filteredTasks),
-      floatingActionButton: _isInSelectionMode
+
+      /* floatingActionButton: _isInSelectionMode
           ? null
           : FloatingActionButton.extended(
-              onPressed: _navigateToAddEditTaskScreen,
+              //  onPressed: _navigateToAddEditTaskScreen,
+              onPressed: printNotificationList,
               tooltip: 'Add Task',
               icon: const Icon(Icons.add),
               label: const Text('Add Task'),
+            ),*/
+      floatingActionButton: _isInSelectionMode
+          ? null
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  onPressed: _navigateToAddEditTaskScreen,
+                  tooltip: 'Add Task',
+                  heroTag: 'addTask',
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Task'),
+                ),
+                FloatingActionButton(
+                  onPressed: printNotificationList,
+                  heroTag: 'notificationList',
+                  tooltip: 'Notif. List',
+                  child: const Icon(Icons.notifications),
+                ),
+              ],
             ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: TaskFilter.values.indexOf(_currentFilter),
@@ -740,7 +774,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Task updated successfully! 👍'),
+                      content: Text('Task updated successfully! 👝'),
                       duration: Duration(seconds: 2),
                     ),
                   );
@@ -800,4 +834,9 @@ _getButtons() {
       label: _getFilterLabel(filter),
     );
   }).toList();
+}
+
+Future<void> printNotificationList() async {
+  await notificationService.showInstantNotification();
+  //await notificationService.printPendingNotifications();
 }

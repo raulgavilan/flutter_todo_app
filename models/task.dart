@@ -1,8 +1,12 @@
 // lib/models/task.dart
 
 import 'package:flutter/material.dart';
+import '../services/notification_service.dart';
 
 enum TaskStatus { pending, completed }
+
+// Create a global instance of the notification service
+final NotificationService notificationService = NotificationService();
 
 // Enum for recurrence tasks
 enum RecurrenceType { none, daily, weekly, monthly, yearly }
@@ -69,13 +73,15 @@ class Task {
   }
 
   // Mark task as completed
-  void markCompleted() {
+  void markCompleted() async {
+    await notificationService.cancelNotification(this.id);
     status = TaskStatus.completed;
     completionDate = DateTime.now();
   }
 
   // Mark task as pending
-  void markPending() {
+  void markPending() async {
+    await notificationService.scheduleNotification(this);
     status = TaskStatus.pending;
     completionDate = null;
   }
