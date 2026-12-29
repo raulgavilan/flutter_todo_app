@@ -1,0 +1,15 @@
+{
+  "appTitle": "My System",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "helloWorld": "Hello World",
+  "greeting": "Hello, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

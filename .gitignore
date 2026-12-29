@@ -1,0 +1,26 @@
+# Flutter y Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Editores
+.idea/
+.vscode/
+*.iml
+
+# Registros y archivos del sistema
+*.log
+.DS_Store
+
+# Android: configuración local y firmas
+android/local.properties
+android/key.properties
+android/.gradle/
+android/.kotlin/
+*.jks
+*.keystore
